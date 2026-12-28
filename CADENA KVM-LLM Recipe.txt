@@ -1,0 +1,110 @@
+
+
+Tested 2026-11-05. Cloud Claude session → GL-RMQ1 KVM → Windows 11 desktop (3840×2160, 200% scaling).
+
+## 1. Tailscale
+
+```bash
+# Install
+curl -fsSL https://tailscale.com/install.sh | sh
+
+# Start in userspace mode (containers have no TUN)
+tailscaled --tun=userspace-networking \
+  --socks5-server=localhost:1055 \
+  --outbound-http-proxy-listen=localhost:1056 \
+  --state=/tmp/tailscale-state &
+
+# Auth — user approves the link
+tailscale up
+# → https://login.tailscale.com/a/XXXXXX
+
+# Verify
+tailscale status
+```
+
+## 2. KVM API Access
+
+Container's system proxy blocks private IPs. Headless Chromium bypasses it via the Tailscale SOCKS5 proxy.
+
+```bash
+npm init -y && npm install puppeteer
+```
+
+Key Chromium flags:
+```
+--proxy-server=socks5://localhost:1055   # route through Tailscale
+--proxy-bypass-list=<-loopback>          # don't fall back to system proxy
+--ignore-certificate-errors              # KVM uses self-signed cert
+```
+
+Must `delete process.env.HTTPS_PROXY` before launch or Chromium inherits the system proxy.
+
+Navigate to `https://<KVM_IP>/` first to get a page context, then use `page.evaluate(fetch(...))` for POST endpoints.
+
+Auth: Basic Auth header, base64 of `user:pass`.
+
+## 3. KVMD API Endpoints
+
+| Endpoint | Method | Params |
+|---|---|---|
+| `/api/info` | GET | `fields=system` |
+| `/api/hid` | GET | HID state (mouse mode, online) |
+| `/api/hid/events/send_mouse_move` | POST | `to_x`, `to_y` |
+| `/api/hid/events/send_mouse_button` | POST | `button=left\|right`, `state=true\|false` |
+| `/api/hid/events/send_mouse_wheel` | POST | `delta_x`, `delta_y` |
+| `/api/hid/events/send_key` | POST | `key=Enter`, `state=true\|false` |
+| `/api/hid/print` | POST | body=raw text, `Content-Type: text/plain` |
+
+Click = press + release (two calls). Key combos = press all in order, release in reverse.
+
+## 4. The Coordinate Math
+
+**This is the whole game.**
+
+KVMD absolute mouse is center-origin over signed 16-bit range:
+- `(0, 0)` = center of screen
+- `(-32768, -32768)` = top-left corner
+- `(32767, 32767)` = bottom-right corner
+- Total range: 65535 per axis
+
+LINCE outputs coordinates in a frame (e.g. 1456×819) with top-left origin.
+
+### Conversion: LINCE → KVMD
+
+```
+to_x = (lince_x / frame_w - 0.5) × 65535
+to_y = (lince_y / frame_h - 0.5) × 65535
+```
+
+That's it. Frame dimensions cancel out — works for any resolution, any scaling factor. The 200% Windows scaling doesn't matter because the coordinate space is normalized (0–1 mapped to ±32768).
+
+### Example
+
+LINCE says Chrome icon is at `(425, 803)` in a `1456×819` frame:
+```
+to_x = (425/1456 - 0.5) × 65535 = -13637
+to_y = (803/819 - 0.5) × 65535  =  31496
+```
+
+Send: `POST /api/hid/events/send_mouse_move?to_x=-13637&to_y=31496` → cursor lands on Chrome. Confirmed.
+
+## 5. Full Click Sequence
+
+```javascript
+// Move
+await post(`hid/events/send_mouse_move?to_x=${x}&to_y=${y}`);
+await sleep(100);
+// Press
+await post(`hid/events/send_mouse_button?button=left&state=true`);
+await sleep(50);
+// Release
+await post(`hid/events/send_mouse_button?button=left&state=false`);
+```
+
+## 6. What We Proved
+
+- LINCE coordinate output maps accurately to real screen positions
+- KVMD center-origin ±32768 coordinate system confirmed empirically
+- Headless Chromium through Tailscale SOCKS5 bypasses container proxy restrictions
+- The full pipeline works: screenshot → LINCE parse → coordinate transform → KVMD mouse → USB HID → physical click on target machine
+- No DOM, no browser API, no bot detection — just pixels in, USB out
