@@ -1,6 +1,6 @@
 # CADENA
 
-**The chain.** A zero-dependency toolkit for giving cloud LLM sessions physical control of real computers through hardware KVM devices.
+**A Tailscale KVM Bridge for LLM Mobile Device Access** 
 
 An LLM running in a container can't touch a desktop — no DOM, no accessibility tree, no browser API. CADENA closes that gap with pixels in, USB out: a screenshot is taken on the target machine, LINCE reads it into a manifest of clickable zones, and the coordinates are sent back through the KVM's HID endpoint as real mouse and keyboard events. The target machine sees a normal user. No agent framework, no browser automation, no bot detection surface.
 
