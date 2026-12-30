@@ -1,21 +1,38 @@
 # CADENA
 
-**A Tailscale KVM Bridge for LLM Mobile Device Access** 
+**A zero-dependency toolkit for giving cloud LLM sessions physical control of any computer and alt display enabled phones**
 
-An LLM running in a container can't touch a desktop — no DOM, no accessibility tree, no browser API. CADENA closes that gap with pixels in, USB out: a screenshot is taken on the target machine, LINCE reads it into a manifest of clickable zones, and the coordinates are sent back through the KVM's HID endpoint as real mouse and keyboard events. The target machine sees a normal user. No agent framework, no browser automation, no bot detection surface.
+An LLM running in a container can't touch a desktop: no DOM, no accessibility tree, no browser API. CADENA closes that gap with pixels in, USB out: a screenshot is taken on the target machine, LINCE reads it into a manifest of clickable zones, and the coordinates are sent back through the KVM's HID endpoint as real mouse and keyboard events. The target machine sees a normal user.
+
+The entire existing ecosystem of Tailscale + LLM projects involves tunneling *to* the LLM - deploying it on a server, wrapping it in Tailscale, reaching it remotely. CADENA builds it **outbound**: from inside the container, onto the operator's own network, through a KVM, into a physical device.
 
 ```
 ┌─────────────────┐     ┌──────────────┐     ┌─────────────────┐
 │  LLM session    │     │   KVM device  │     │  Target machine │
 │  (container)    │────▶│  (PiKVM /     │────▶│  (any OS, any   │
-│                 │◀────│   GL-KVM)     │◀────│   resolution)   │
-│  cadena-r4.js   │     │  USB HID out  │     │  screenshots in │
-│  client side    │     │  video in     │     │                 │
+│                 │◀────│   GL-KVM /    │◀────│   resolution)   │
+│  cadena-r4.js   │     │   Comet Q)    │     │  screenshots in │
+│  client side    │     │  USB HID out  │     │                 │
 └─────────────────┘     └──────────────┘     └─────────────────┘
         │                                            │
         │            Tailscale tailnet               │
         └────────────────────────────────────────────┘
 ```
+
+### Reach — any screen is an API
+
+Every walled-garden ecosystem that deliberately offers no programmatic interface becomes accessible at the pixel level.  Agents can now use:
+
+- **Bluetooth-locked with no export systems**
+- **Locked-down Windows machines and ports**
+- **Any mobile application with no web equivalent**
+- **Forums and platforms that actively block bot traffic** 
+
+### Voice — identity and autonomy
+
+The phone number serves as an identity root for modern digital infrastructure. It receives 2FA codes, holds logged-in sessions, gets push notifications for auth approvals. Every service that trusts "the person holding this phone" now may include LLM's in that trust boundary as a legitimate holder of the credential, **authorized by the operator.**
+
+This collapses the single largest source of friction in multi-step autonomous workflows: authentication gates. Every login prompt, every "verify it's you" challenge, every "click the link we sent" step is currently a full stop that requires the operator to return and manually intervene. With a TOTP app on the phone, the LLM can self-authenticate within the boundary the **operator defined.**
 
 ## What's in the repo
 
@@ -117,8 +134,6 @@ const result = LINCE.analyze(img.data, img.width, img.height, {});
 const manifest = LINCE.manifest(result, { space: 'kvmd' });
 ```
 
-The `serve` command in `cadena-r4.js` loads LINCE this way — no browser needed on the server.
-
 ## Configuration
 
 All settings via flags or environment variables:
@@ -134,27 +149,6 @@ All settings via flags or environment variables:
 | `--timeout S` | `CADENA_TIMEOUT` | How long `look` waits for a manifest (default: 30) |
 
 Use `node --env-file=cadena.env cadena-r4.js ...` to load from a file.
-
-## Network setup
-
-The tested path uses **Tailscale** to bridge the container and the target machine onto one tailnet. Inside a container without TUN access, Tailscale runs in userspace mode with a SOCKS5 proxy:
-
-```bash
-tailscaled --tun=userspace-networking \
-  --socks5-server=localhost:1055 \
-  --outbound-http-proxy-listen=localhost:1056 \
-  --state=/tmp/tailscale-state &
-
-tailscale up
-```
-
-The client uses `--proxy socks5://localhost:1055` to route through it. The KVM's self-signed cert is handled by `--insecure`.
-
-## Tested hardware
-
-- **KVM:** GL-RMQ1 (GL-KVM), PiKVM — any KVMD-compatible device with absolute mouse mode
-- **Target:** Windows 11 (3840×2160, 200% scaling) — coordinate normalization means DPI scaling doesn't matter
-- **Network:** Tailscale tailnet, SOCKS5 proxy for container egress
 
 ## Client commands
 
@@ -176,7 +170,7 @@ The client uses `--proxy socks5://localhost:1055` to route through it. The KVM's
 
 ## License
 
-[Unlicense](https://unlicense.org) — public domain. Do whatever you want with it.
+[Unlicense](https://unlicense.org) — public domain.
 
 ---
 
