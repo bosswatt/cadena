@@ -1,12 +1,8 @@
-# Drawdena OCR
-
-Three-layer feedforward neural network trained for OCR on screenshots. No runtime dependencies: the weights ride inside the file as int8-quantized base64.  ~220,000 parameters
-
-The reader classifies one glyph window at a time. Surrounding decode logic cuts touching glyphs apart, joins broken ones, and lets a word's neighbors settle ambiguous shapes.
-
 # CADENA
 
 **A zero-dependency toolkit for giving cloud LLM sessions physical control of any computer and alt display enabled phones**
+
+Features three-layer feedforward neural network trained for OCR on screenshots. No runtime dependencies: the weights ride inside the file as int8-quantized base64.  ~220,000 parameters
 
 An LLM running in a container can't touch a desktop: no DOM, no accessibility tree, no browser API. CADENA closes that gap with pixels in, USB out: a screenshot is taken on the target machine, LINCE reads it into a manifest of clickable zones, and the coordinates are sent back through the KVM's HID endpoint as real mouse and keyboard events. The target machine sees a normal user.
 
@@ -121,8 +117,6 @@ const manifest = LINCE.manifest(result, { space: 'kvmd' });
 | `status` | Check KVM and server reachability |
 | `raw <METHOD> <path>` | Raw KVMD API call |
 | `serve <folder>` | Run the server (LINCE + HTTP, watches for screenshots) |
-
-## License
 
 [Unlicense](https://unlicense.org) — public domain.
 
