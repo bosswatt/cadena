@@ -27,16 +27,6 @@ The phone number serves as an identity root for modern digital infrastructure. I
 
 This collapses the single largest source of friction in multi-step autonomous workflows: authentication gates. Every login prompt, every "verify it's you" challenge, every "click the link we sent" step is currently a full stop that requires the operator to return and manually intervene. With a TOTP app on the phone, the LLM can self-authenticate within the boundary the **operator defined.**
 
-## What's in the repo
-
-| File | What it is |
-|---|---|
-| `cadena-lince-r3.html` | LINCE engine r3 — screen reader, runs in browser or as a Node module. |
-| `lince.html` | Standalone LINCE — drop a screenshot, get zones. Browser UI for manual analysis. |
-| `cadena-grid-r1.html` | Grid overlay tool — visual coordinate reference for calibrating click targets. |
-| `CADENA KVM-LLM Recipe.txt` | Tested setup recipe on LLM side for Tailscale + headless Chromium + KVMD |
-| `LICENSE.txt` | Unlicense (public domain). |
-
 ## How the chain works
 
 ### 1. The server watches for screenshots
@@ -88,22 +78,13 @@ KVMD uses center-origin signed 16-bit coordinates: `(0,0)` is screen center, `(-
 
 LINCE outputs coordinates in the frame the model sees (e.g. 1456×819 pixels).
 
-The conversion:
-
-```
-to_x = (lince_x / frame_w - 0.5) × 65535
-to_y = (lince_y / frame_h - 0.5) × 65535
-```
-
-Frame dimensions cancel out — works for any resolution, any DPI scaling factor.
-
 ## LINCE — the screen reader
 
 LINCE is a four-stage image analysis engine built into a single HTML file that doubles as a Node module:
 
 1. **Plates and ink** — color segmentation, background detection, component extraction
 2. **Print** — ink components grouped into chains (text on a baseline), then lines, then readable units
-3. **The reader** — a small neural network classifies each glyph window; decoding produces text
+3. **Drawdena OCR** — a small neural network classifies each glyph window; decoding produces text
 4. **Zones** — text becomes phrases; a phrase on a small plate becomes a button; drawn shapes become icons; everything gets a click coordinate
 
 No external model runs at analysis time. The network weights are baked into the file as base64. It reads a raw screenshot and returns structured zones with text, bounding boxes, types (button, field, icon, label), and pointer coordinates in whatever space the caller asks for.
@@ -122,22 +103,6 @@ const img = LINCE.decodeImage(buf);
 const result = LINCE.analyze(img.data, img.width, img.height, {});
 const manifest = LINCE.manifest(result, { space: 'kvmd' });
 ```
-
-## Configuration
-
-All settings via flags or environment variables:
-
-| Flag | Env var | What |
-|---|---|---|
-| `--kvm URL` | `CADENA_KVM` | The KVM device (e.g. `https://100.104.4.113`) |
-| `--user U` | `CADENA_USER` | KVM username (default: `admin`) |
-| `--pass P` | `CADENA_PASS` | KVM password (default: `admin`) |
-| `--shots URL` | `CADENA_SHOTS` | Where the server is (e.g. `http://box:7890`) |
-| `--proxy URL` | `CADENA_PROXY` | Tailscale proxy (e.g. `socks5://localhost:1055`) |
-| `--insecure` | `CADENA_INSECURE=1` | Accept the KVM's self-signed certificate |
-| `--timeout S` | `CADENA_TIMEOUT` | How long `look` waits for a manifest (default: 30) |
-
-Use `node --env-file=cadena.env cadena-r4.js ...` to load from a file.
 
 ## Client commands
 
