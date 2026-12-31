@@ -1,17 +1,3 @@
-# Apex
-
-Apex is a neural network trained for OCR on screenshots. It has an input layer, two hidden layers of 256 and 128 neurons, and an output layer. That comes to about 220,000 parameters.
-
-## What it does
-
-It looks at one character at a time. Each character is cut out of the screenshot and scaled into a 24×28 pixel window so capital letters are always 14 pixels tall and sit on the same baseline row. It also gets one extra input saying whether the line contains lowercase letters, which helps it tell, for example, a capital O from a lowercase o. It then picks one of 118 answers: upper- and lowercase letters, digits, punctuation, symbols like ™, €, ±, arrows, checkmarks and stars, plus a "not a character" option for anything it shouldn't read.
-
-## Why it can be so small
-
-The network does only the easy part. The hand-written code around it does the hard work: finding lines of text, separating characters, normalizing their size and position, and choosing where to split letters that touch, by trying different cut points and keeping whichever reading scores best. It also uses the network's confidence across a whole word to settle look-alikes such as I, l and 1. With everything that carefully prepared, recognizing clean screen fonts is a much easier problem than general OCR.
-
-The weights are stored as 8-bit integers with a scale factor for each neuron, a compression trick that keeps quality while cutting size to a quarter. End result is about 220 KB of data, encoded as text and pasted straight into the HTML, and unpacked once when the page loads.
-
 # CADENA
 
 **A zero-dependency toolkit for giving cloud LLM sessions physical control of any computer and alt display enabled phones**
