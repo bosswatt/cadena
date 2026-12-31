@@ -1,3 +1,17 @@
+# Apex
+
+Apex is a neural network trained for OCR on screenshots. It has an input layer, two hidden layers of 256 and 128 neurons, and an output layer. That comes to about 220,000 parameters.
+
+## What it does
+
+It looks at one character at a time. Each character is cut out of the screenshot and scaled into a 24×28 pixel window so capital letters are always 14 pixels tall and sit on the same baseline row. It also gets one extra input saying whether the line contains lowercase letters, which helps it tell, for example, a capital O from a lowercase o. It then picks one of 118 answers: upper- and lowercase letters, digits, punctuation, symbols like ™, €, ±, arrows, checkmarks and stars, plus a "not a character" option for anything it shouldn't read.
+
+## Why it can be so small
+
+The network does only the easy part. The hand-written code around it does the hard work: finding lines of text, separating characters, normalizing their size and position, and choosing where to split letters that touch, by trying different cut points and keeping whichever reading scores best. It also uses the network's confidence across a whole word to settle look-alikes such as I, l and 1. With everything that carefully prepared, recognizing clean screen fonts is a much easier problem than general OCR.
+
+The weights are stored as 8-bit integers with a scale factor for each neuron, a compression trick that keeps quality while cutting size to a quarter. End result is about 220 KB of data, encoded as text and pasted straight into the HTML, and unpacked once when the page loads.
+
 # CADENA
 
 **A zero-dependency toolkit for giving cloud LLM sessions physical control of any computer and alt display enabled phones**
@@ -5,19 +19,6 @@
 An LLM running in a container can't touch a desktop: no DOM, no accessibility tree, no browser API. CADENA closes that gap with pixels in, USB out: a screenshot is taken on the target machine, LINCE reads it into a manifest of clickable zones, and the coordinates are sent back through the KVM's HID endpoint as real mouse and keyboard events. The target machine sees a normal user.
 
 The entire existing ecosystem of Tailscale + LLM projects involves tunneling *to* the LLM - deploying it on a server, wrapping it in Tailscale, reaching it remotely. CADENA builds it **outbound**: from inside the container, onto the operator's own network, through a KVM, into a physical device.
-
-```
-┌─────────────────┐     ┌──────────────┐     ┌─────────────────┐
-│  LLM session    │     │   KVM device  │     │  Target machine │
-│  (container)    │────▶│  (PiKVM /     │────▶│  (any OS, any   │
-│                 │◀────│   GL-KVM /    │◀────│   resolution)   │
-│  cadena-r4.js   │     │   Comet Q)    │     │  screenshots in │
-│  client side    │     │  USB HID out  │     │                 │
-└─────────────────┘     └──────────────┘     └─────────────────┘
-        │                                            │
-        │            Tailscale tailnet               │
-        └────────────────────────────────────────────┘
-```
 
 ### Reach — any screen is an API
 
@@ -38,14 +39,10 @@ This collapses the single largest source of friction in multi-step autonomous wo
 
 | File | What it is |
 |---|---|
-| `cadena-r4.js` | The chain itself — server and client in one file. Node 18+, no dependencies. |
 | `cadena-lince-r3.html` | LINCE engine r3 — screen reader, runs in browser or as a Node module. |
-| `cadena-lince-r4.html` | LINCE engine r4. |
-| `cadena-lince-r5-1.html` | LINCE engine r5.1 — latest rev. Watched-folder mode with seq counter, full manifest pipeline. |
 | `lince.html` | Standalone LINCE — drop a screenshot, get zones. Browser UI for manual analysis. |
-| `lince-reloaded.html` | LINCE (reloaded) — updated standalone with the same analysis engine. |
 | `cadena-grid-r1.html` | Grid overlay tool — visual coordinate reference for calibrating click targets. |
-| `CADENA KVM-LLM Recipe.txt` | Tested setup recipe: Tailscale + headless Chromium + KVMD, with the coordinate math explained. |
+| `CADENA KVM-LLM Recipe.txt` | Tested setup recipe on LLM side for Tailscale + headless Chromium + KVMD |
 | `LICENSE.txt` | Unlicense (public domain). |
 
 ## How the chain works
