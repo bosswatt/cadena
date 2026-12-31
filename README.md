@@ -1,4 +1,4 @@
-# Apex OCR
+# Drawdena OCR
 
 Three-layer feedforward neural network trained for OCR on screenshots. No runtime dependencies: the weights ride inside the file as int8-quantized base64.  ~220,000 parameters
 
