@@ -1,3 +1,9 @@
+# Apex OCR
+
+Three-layer feedforward neural network trained for OCR on screenshots. No runtime dependencies: the weights ride inside the file as int8-quantized base64.  ~220,000 parameters
+
+The reader classifies one glyph window at a time. Surrounding decode logic cuts touching glyphs apart, joins broken ones, and lets a word's neighbors settle ambiguous shapes.
+
 # CADENA
 
 **A zero-dependency toolkit for giving cloud LLM sessions physical control of any computer and alt display enabled phones**
