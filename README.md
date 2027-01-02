@@ -2,6 +2,8 @@
 
 **A zero-dependency toolkit for giving cloud LLM sessions physical control of any computer and alt display enabled phones**
 
+### Screenshot analysis demo [cadenalince.com](https://cadenalince.com/)
+
 Features three-layer feedforward neural network trained for OCR on screenshots. No runtime dependencies: the weights ride inside the file as int8-quantized base64.  ~220,000 parameters
 
 An LLM running in a container can't touch a desktop: no DOM, no accessibility tree, no browser API. CADENA closes that gap with pixels in, USB out: a screenshot is taken on the target machine, LINCE reads it into a manifest of clickable zones, and the coordinates are sent back through the KVM's HID endpoint as real mouse and keyboard events. The target machine sees a normal user.
